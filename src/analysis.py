@@ -28,6 +28,65 @@ def compare_two_groups(
     grouped = group_sum(rows, key, field)
     return grouped.get(group_a, 0.0), grouped.get(group_b, 0.0)
 
+def run_numpy_block(rows: list[dict]) -> dict:
+    bills = np.array([r['total_bill'] for r in rows], dtype=float)
+    tips = np.array([r['tip'] for r in rows], dtype=float)
+    print('NumPy bills.shape:', bills.shape)
+    print('NumPy mean / max:', bills.mean(), bills.max())
+    above_average = bills[bills > bills.mean()]
+    print('Above average count:', len(above_average))
+    table = np.column_stack((bills, tips))
+    print('NumPy table.shape:', table.shape)
+    print('NumPy table[:3, :2]:\n', table[:3, :2])
+    return {
+        'shape': bills.shape,
+        'mean': float(bills.mean()),
+        'max': float(bills.max()),
+        'above_avg_count': int(len(above_average)),
+        'table_shape': table.shape,
+    }
+
+def make_charts(rows: list[dict], charts_dir: Path) -> None:
+    charts_dir.mkdir(parents=True, exist_ok=True)
+    by_day = group_sum(rows, 'day', 'total_bill')
+    days = [d for d in DAY_ORDER if d in by_day] or sorted(by_day.keys())
+    day_values = [by_day[d] for d in days]
+    fig, ax = plt.subplots()
+    ax.plot(days, day_values, marker='o')
+    ax.set_ylim(bottom=0)
+    ax.set_title('Сумма счетов по дням недели')
+    ax.set_xlabel('День недели')
+    ax.set_ylabel('Сумма счетов, $')
+    fig.savefig(charts_dir / 'by_month.png', dpi=160, bbox_inches='tight')
+    plt.close(fig)
+    categories = sorted(by_day.keys(), key=lambda k: by_day[k], reverse=True)
+    cat_values = [by_day[c] for c in categories]
+    fig, ax = plt.subplots()
+    ax.bar(categories, cat_values)
+    ax.set_ylim(bottom=0)
+    ax.set_title('Сумма счетов по дням')
+    ax.set_xlabel('День')
+    ax.set_ylabel('Сумма счетов, $')
+    plt.xticks(rotation=25, ha='right')
+    fig.savefig(charts_dir / 'by_category.png', dpi=160, bbox_inches='tight')
+    plt.close(fig)
+    bills = [r['total_bill'] for r in rows]
+    fig, ax = plt.subplots()
+    ax.hist(bills, bins=20)
+    ax.set_title('Распределение суммы счёта')
+    ax.set_xlabel('Сумма счёта, $')
+    ax.set_ylabel('Количество строк')
+    fig.savefig(charts_dir / 'histogram.png', dpi=160, bbox_inches='tight')
+    plt.close(fig)
+    tips = [r['tip'] for r in rows]
+    fig, ax = plt.subplots()
+    ax.scatter(bills, tips, alpha=0.6)
+    ax.set_title('Зависимость чаевых от суммы счёта')
+    ax.set_xlabel('Сумма счёта, $')
+    ax.set_ylabel('Чаевые, $')
+    fig.savefig(charts_dir / 'scatter.png', dpi=160, bbox_inches='tight')
+    plt.close(fig)
+
 def main() -> None:
     pass
 
