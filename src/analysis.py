@@ -88,7 +88,37 @@ def make_charts(rows: list[dict], charts_dir: Path) -> None:
     plt.close(fig)
 
 def main() -> None:
-    pass
+    base_dir = Path(__file__).resolve().parent.parent
+    data_path = base_dir / 'data' / 'source.csv'
+    results_dir = base_dir / 'results'
+    charts_dir = base_dir / 'charts'
+    results_dir.mkdir(parents=True, exist_ok=True)
+    rows = load_tips_csv(data_path)
+    total_bills = calc_total(rows, 'total_bill')
+    avg_bill = calc_average(rows, 'total_bill')
+    avg_tip_pct = calc_average(rows, 'tip_pct')
+    by_day = group_sum(rows, 'day', 'total_bill')
+    best_day, best_day_val = top_category(by_day)
+    dinner_total, lunch_total = compare_two_groups(rows, 'time', 'Dinner', 'Lunch', 'total_bill')
+    np_stats = run_numpy_block(rows)
+    make_charts(rows, charts_dir)
+    day_lines = '\n'.join(
+        f'  - {d}: {val:,.2f} $'.replace(',', ' ')
+        for d, val in sorted(by_day.items())
+    )
+    report_text = (
+        f'Строк в файле: {len(rows)}\n'
+        f'Сумма всех счетов: {total_bills:,.2f} $\n'
+        f'День с наибольшей суммой счетов: {best_day} ({best_day_val:,.2f} $)\n'
+        f'Средний счёт: {avg_bill:,.2f} $\n'
+        f'Средняя доля чаевых: {avg_tip_pct:.2f}%\n'
+        f'Сравнение времени: Dinner = {dinner_total:,.2f} $, Lunch = {lunch_total:,.2f} $\n'
+        f'По дням:\n{day_lines}\n'
+        f'NumPy: shape={np_stats["shape"]}, mean={np_stats["mean"]:,.2f}, '
+        f'max={np_stats["max"]:,.2f}, выше среднего={np_stats["above_avg_count"]}\n'
+    ).replace(',', ' ')
+    print('\n' + report_text)
+    (results_dir / 'answers.txt').write_text(report_text, encoding='utf-8')
 
 if __name__ == '__main__':
     main()
